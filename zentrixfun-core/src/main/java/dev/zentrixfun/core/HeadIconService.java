@@ -3,6 +3,7 @@ package dev.zentrixfun.core;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -10,7 +11,7 @@ import org.bukkit.profile.PlayerProfile;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -19,15 +20,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * has been resolved (or whenever the server cannot reach the profile service).
  */
 final class HeadIconService {
-    private final Map<String, PlayerProfile> profiles = new ConcurrentHashMap<>();
+    private final Map<String, UUID> profileIds = new ConcurrentHashMap<>();
 
     void preload(String... names) {
         for (String name : names) {
             try {
-                CompletableFuture<? extends PlayerProfile> update = Bukkit.createProfile(name).update();
-                update.whenComplete((profile, error) -> {
-                    if (error == null && profile != null) {
-                        profiles.put(name.toLowerCase(java.util.Locale.ROOT), profile);
+                PlayerProfile unresolved = Bukkit.createProfile(name);
+                unresolved.update().whenComplete((profile, error) -> {
+                    if (error == null && profile != null && profile.getUniqueId() != null) {
+                        profileIds.put(name.toLowerCase(java.util.Locale.ROOT), profile.getUniqueId());
                     }
                 });
             } catch (RuntimeException ignored) {
@@ -39,17 +40,17 @@ final class HeadIconService {
     ItemStack create(String playerName, Material fallback, String title, List<String> lore) {
         ItemStack item = new ItemStack(Material.PLAYER_HEAD);
         ItemMeta rawMeta = item.getItemMeta();
-        if (rawMeta instanceof SkullMeta skullMeta) {
-            PlayerProfile profile = profiles.get(playerName.toLowerCase(java.util.Locale.ROOT));
-            if (profile != null) {
-                try {
-                    skullMeta.setPlayerProfile(profile);
+        UUID profileId = profileIds.get(playerName.toLowerCase(java.util.Locale.ROOT));
+        if (rawMeta instanceof SkullMeta skullMeta && profileId != null) {
+            try {
+                OfflinePlayer owner = Bukkit.getOfflinePlayer(profileId);
+                if (skullMeta.setOwningPlayer(owner)) {
                     item.setItemMeta(skullMeta);
                     applyText(item, title, lore);
                     return item;
-                } catch (RuntimeException ignored) {
-                    // A stale/invalid skin profile should never make a menu unavailable.
                 }
+            } catch (RuntimeException ignored) {
+                // A stale/invalid skin profile should never make a menu unavailable.
             }
         }
         item = new ItemStack(fallback);

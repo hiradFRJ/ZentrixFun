@@ -42,26 +42,19 @@ final class BuiltinCatalog {
                 for (String form : FORMS) {
                     for (int tier = 1; tier <= 10; tier++) {
                         String id = createId(family.category(), materialName, form, tier);
-                        if (!generatedIds.add(id)) {
-                            throw new IllegalStateException("Duplicate built-in catalog ID: " + id);
-                        }
+                        if (!generatedIds.add(id)) throw new IllegalStateException("Duplicate built-in catalog ID: " + id);
                         String display = title(materialName) + " " + title(form) + " &8(Tier " + tier + ")";
                         String rarity = rarity(tier);
                         ItemDefinition definition = new ItemDefinition(
-                                id, vanillaMaterialFor(family.category(), materialName, form),
-                                display, family.category(), rarity,
+                                id, vanillaMaterialFor(family.category(), materialName, form), display,
+                                family.category(), rarity,
                                 List.of("&8ZentrixFun Catalog", "&7Category: &f" + family.category(),
-                                        "&7Family: &f" + materialName.replace('_', ' '),
-                                        "&7Form: &f" + form, "&7Tier: &f" + tier,
-                                        "&7Rarity: &f" + rarity,
-                                        "&8Vanilla Minecraft model"),
+                                        "&7Family: &f" + materialName.replace('_', ' '), "&7Form: &f" + form,
+                                        "&7Tier: &f" + tier, "&7Rarity: &f" + rarity, "&8Vanilla Minecraft model"),
                                 0, 64
                         );
-                        if (registry.register(definition)) {
-                            registered++;
-                        } else {
-                            throw new IllegalStateException("Catalog ID already registered: " + id);
-                        }
+                        if (!registry.register(definition)) throw new IllegalStateException("Catalog ID already registered: " + id);
+                        registered++;
                     }
                 }
             }
@@ -96,7 +89,7 @@ final class BuiltinCatalog {
                 case "gems" -> switch (family) {
                     case "ruby", "topaz" -> Material.REDSTONE;
                     case "emerald", "jade", "peridot" -> Material.EMERALD;
-                    case "sapphire", "lapis" -> Material.LAPIS_LAZULI;
+                    case "sapphire" -> Material.LAPIS_LAZULI;
                     default -> Material.DIAMOND;
                 };
                 case "crystals" -> Material.AMETHYST_SHARD;
@@ -116,7 +109,7 @@ final class BuiltinCatalog {
                 default -> Material.GOLD_INGOT;
             };
             case "plate" -> Material.IRON_NUGGET;
-            case "gear" -> Material.CHAIN;
+            case "gear" -> Material.TRIPWIRE_HOOK;
             case "core" -> switch (category) {
                 case "arcana", "crystals" -> Material.ECHO_SHARD;
                 case "energy" -> Material.NETHER_STAR;

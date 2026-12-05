@@ -27,15 +27,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-/**
- * All ZentrixFun menus are virtual, owner-bound menus.
- *
- * Every click while one is open is denied (including clicks in the player's own
- * inventory). Only explicitly registered button actions are executed. No menu item
- * is ever moved to a cursor or player inventory by an InventoryClick/Drag action.
- */
+/** Owner-bound virtual menus; all inventory transfer events are denied. */
 final class ZentrixMenuManager implements Listener {
     private static final int PAGE_SIZE = 45;
     private static final int[] CATEGORY_SLOTS = {10, 12, 14, 16, 19, 21, 23, 25, 28, 30, 32, 34};
@@ -61,7 +56,7 @@ final class ZentrixMenuManager implements Listener {
         button(holder, 20, heads.create("MHF_Chest", Material.BOOK, "&a&lItem Guide",
                 List.of("&7Browse every registered item", "&eClick to open")), p -> openCategories(p, false));
         button(holder, 22, heads.create("MHF_Star", Material.ENDER_CHEST, "&b&lAll Items",
-                List.of("&7Open the complete 12,000+ item catalog", "&eClick to browse")),
+                List.of("&7Open the complete item catalog", "&eClick to browse")),
                 p -> openItems(p, "all", "", 0, false));
         button(holder, 24, heads.create("MHF_Question", Material.COMPASS, "&e&lSearch Items",
                 List.of("&7Search by name, ID, category or rarity", "&f/zfun search <query>")),
@@ -127,17 +122,15 @@ final class ZentrixMenuManager implements Listener {
         int maxPage = Math.max(0, (entries.size() - 1) / PAGE_SIZE);
         int safePage = Math.max(0, Math.min(page, maxPage));
         String mode = cheatMode ? " &8[&cCHEAT&8]" : "";
-        String title = "&2&lZentrixFun &8» &a" + title(selectedCategory) + mode
-                + " &8(" + (safePage + 1) + "/" + (maxPage + 1) + ")";
-        MenuHolder holder = create(player, 54, title);
+        MenuHolder holder = create(player, 54, "&2&lZentrixFun &8» &a" + title(selectedCategory) + mode
+                + " &8(" + (safePage + 1) + "/" + (maxPage + 1) + ")");
         fillBottom(holder, Material.GRAY_STAINED_GLASS_PANE);
 
         int start = safePage * PAGE_SIZE;
         for (int slot = 0; slot < PAGE_SIZE && start + slot < entries.size(); slot++) {
             ItemDefinition definition = entries.get(start + slot);
             ItemStack icon = registry.createItemStack(definition.id());
-            int capturedSlot = slot;
-            button(holder, capturedSlot, icon, (p, click) -> {
+            button(holder, slot, icon, (p, click) -> {
                 if (cheatMode && click == ClickType.LEFT) {
                     if (!p.hasPermission("zentrixfun.cheat.items")) {
                         p.sendMessage(color("&cYou no longer have permission to use the cheat browser."));
@@ -192,7 +185,7 @@ final class ZentrixMenuManager implements Listener {
                 "&7Custom Model Data: &f" + (definition.customModelData() == 0 ? "Not required" : definition.customModelData())),
                 p -> p.sendMessage(color("&bItem ID: &f" + definition.id())));
         if (cheatMode && player.hasPermission("zentrixfun.cheat.items")) {
-            button(holder, 22, item(Material.GIFT, "&c&lGive One Item",
+            button(holder, 22, item(Material.DIAMOND, "&c&lGive One Item",
                     "&7Grants one item directly to your inventory",
                     "&8This is an explicit admin action"),
                     p -> plugin.giveToPlayer(p, definition, 1));
@@ -204,7 +197,7 @@ final class ZentrixMenuManager implements Listener {
         button(holder, 31, item(Material.BOOK, "&aMain Menu", "&7Return to ZentrixFun"),
                 this::openMain);
         button(holder, 32, item(Material.BARRIER, "&cClose", "&7Close this menu"),
-                Player::closeInventory);
+                (Consumer<Player>) Player::closeInventory);
         player.openInventory(holder.inventory);
     }
 
@@ -214,13 +207,11 @@ final class ZentrixMenuManager implements Listener {
         return holder;
     }
 
-    private void button(MenuHolder holder, int slot, ItemStack icon,
-                        java.util.function.Consumer<Player> action) {
+    private void button(MenuHolder holder, int slot, ItemStack icon, Consumer<Player> action) {
         button(holder, slot, icon, (player, click) -> action.accept(player));
     }
 
-    private void button(MenuHolder holder, int slot, ItemStack icon,
-                        BiConsumer<Player, ClickType> action) {
+    private void button(MenuHolder holder, int slot, ItemStack icon, BiConsumer<Player, ClickType> action) {
         holder.inventory.setItem(slot, icon);
         holder.actions.put(slot, action);
     }
@@ -305,34 +296,25 @@ final class ZentrixMenuManager implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder() instanceof MenuHolder holder)) return;
-
-        // Cancel first, before inspecting any click type or slot. This includes shift-click,
-        // number keys, offhand swap, double click, collect-to-cursor, drop and creative actions.
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (!player.getUniqueId().equals(holder.owner)) return;
-
         int rawSlot = event.getRawSlot();
         if (rawSlot < 0 || rawSlot >= event.getView().getTopInventory().getSize()) return;
         if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT) return;
         if (event.getClick().isShiftClick() || event.getClick().isKeyboardClick()) return;
-
         BiConsumer<Player, ClickType> action = holder.actions.get(rawSlot);
         if (action != null) action.accept(player, event.getClick());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onCreativeInventoryClick(InventoryCreativeEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof MenuHolder) {
-            event.setCancelled(true);
-        }
+        if (event.getView().getTopInventory().getHolder() instanceof MenuHolder) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof MenuHolder) {
-            event.setCancelled(true);
-        }
+        if (event.getView().getTopInventory().getHolder() instanceof MenuHolder) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -349,13 +331,7 @@ final class ZentrixMenuManager implements Listener {
         private final UUID owner;
         private final Map<Integer, BiConsumer<Player, ClickType>> actions = new java.util.HashMap<>();
         private Inventory inventory;
-
-        private MenuHolder(UUID owner) {
-            this.owner = owner;
-        }
-
-        @Override public Inventory getInventory() {
-            return inventory;
-        }
+        private MenuHolder(UUID owner) { this.owner = owner; }
+        @Override public Inventory getInventory() { return inventory; }
     }
 }
