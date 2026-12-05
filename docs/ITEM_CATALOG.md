@@ -11,7 +11,7 @@ The first catalog has exactly 12,000 generated definitions:
 
 Formula: `12 × 10 × 10 × 10 = 12,000`.
 
-IDs are stable and namespaced. Example: `zentrixfun:iron_shard_tier_01`.
+IDs are stable, namespaced, and category-qualified. Example: `zentrixfun:ores_iron_shard_tier_01`.
 
 The catalog is generated during startup from a fixed source list, rather than represented as 12,000 source files. This keeps the project fast to build and easy to extend.
 

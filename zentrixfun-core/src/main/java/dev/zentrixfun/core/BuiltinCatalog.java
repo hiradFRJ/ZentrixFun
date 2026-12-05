@@ -35,7 +35,8 @@ final class BuiltinCatalog {
                 for (int formIndex = 0; formIndex < FORMS.size(); formIndex++) {
                     String form = FORMS.get(formIndex);
                     for (int tier = 1; tier <= 10; tier++) {
-                        String id = "zentrixfun:" + materialName + "_" + form + "_tier_" + String.format(Locale.ROOT, "%02d", tier);
+                        // Category is part of the key so repeated names (e.g. "solar") never collide.
+                        String id = "zentrixfun:" + family.category() + "_" + materialName + "_" + form + "_tier_" + String.format(Locale.ROOT, "%02d", tier);
                         String display = title(materialName) + " " + title(form) + " &8(Tier " + tier + ")";
                         String rarity = rarity(tier);
                         int modelData = 100_000 + (familyIndex * FORMS.size() * 10) + (formIndex * 10) + tier;

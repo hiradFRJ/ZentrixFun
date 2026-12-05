@@ -16,7 +16,7 @@ ZentrixFun is a Slimefun-inspired, addon-friendly framework. It ships with a gen
 
 ## Features
 
-- 12,000 generated, namespaced catalog entries (120 families × 10 forms × 10 tiers).
+- 12,000 generated catalog entries (120 families × 10 forms × 10 tiers).
 - Item IDs stored in Persistent Data Containers; items remain identifiable after relogs and restarts.
 - Configurable custom items in `plugins/ZentrixFun/items.yml`.
 - Shaped recipes and addon registration through Bukkit's service manager.
@@ -39,8 +39,7 @@ The catalog entries use vanilla materials as their base item. A server resource 
 mvn -B clean verify
 ```
 
-Artifacts are created under each module's `target/` directory:
-
+Artifacts:
 - `zentrixfun-core/target/ZentrixFun-1.0.0.jar`
 - `zentrixfun-api/target/zentrixfun-api-1.0.0.jar`
 - `zentrixfun-example-addon/target/ZentrixFun-ExampleAddon-1.0.0.jar`
@@ -64,38 +63,11 @@ Artifacts are created under each module's `target/` directory:
 
 ## Addon development
 
-Add the ZentrixFun API and Paper API as `provided` dependencies. In your addon's `plugin.yml`, declare:
-
-```yaml
-depend: [ZentrixFun]
-```
-
-Then load the API from Bukkit's service manager:
-
-```java
-ZentrixFunAPI api = getServer().getServicesManager().load(ZentrixFunAPI.class);
-if (api == null) {
-    getLogger().severe("ZentrixFun API is unavailable.");
-    getServer().getPluginManager().disablePlugin(this);
-    return;
-}
-api.items().register(new ItemDefinition(
-    "myaddon:compressed_crystal",
-    Material.AMETHYST_SHARD,
-    "Compressed Crystal",
-    "materials",
-    "RARE",
-    List.of("A crystal compressed by your addon."),
-    210001,
-    64
-));
-```
-
-See `zentrixfun-example-addon` for a complete working example.
+Add the ZentrixFun API and Paper API as `provided` dependencies. In your addon's `plugin.yml`, declare `depend: [ZentrixFun]`. Load the service from Bukkit's service manager and register your namespaced definitions through `api.items()`. See [Addon Development](docs/ADDON_DEVELOPMENT.md) and `zentrixfun-example-addon`.
 
 ## Custom item configuration
 
-The core creates `plugins/ZentrixFun/items.yml`. Add entries under `items`:
+The core creates `plugins/ZentrixFun/items.yml`. Example:
 
 ```yaml
 items:
@@ -119,7 +91,7 @@ IDs must be lowercase namespaced keys (`namespace:key`). Custom IDs cannot repla
 
 ## Compatibility and resources
 
-The plugin targets Paper 26.3 and Java 25. It does not claim that these custom IDs are new vanilla Material constants. Unique visuals require a resource pack whose item models match the generated or configured CustomModelData values.
+The plugin targets Paper 26.3 and Java 25. Unique visuals require a resource pack whose item models match the generated or configured CustomModelData values. The IDs are not new vanilla Material constants.
 
 ## License
 

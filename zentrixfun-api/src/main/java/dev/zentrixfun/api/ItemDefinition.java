@@ -16,7 +16,9 @@ public record ItemDefinition(String id, Material material, String displayName, S
         id = id.toLowerCase(Locale.ROOT).trim();
         if (!ID_PATTERN.matcher(id).matches()) throw new IllegalArgumentException("Invalid namespaced item ID: " + id);
         Objects.requireNonNull(material, "material");
-        if (material.isAir()) throw new IllegalArgumentException("Air cannot be used as an item material.");
+        // Avoid Material.isAir() here: Paper's runtime registry is not initialized in plain unit tests.
+        if (material.name().equals("AIR") || material.name().endsWith("_AIR"))
+            throw new IllegalArgumentException("Air cannot be used as an item material.");
         Objects.requireNonNull(displayName, "displayName");
         if (displayName.isBlank()) throw new IllegalArgumentException("displayName cannot be blank.");
         Objects.requireNonNull(category, "category");
