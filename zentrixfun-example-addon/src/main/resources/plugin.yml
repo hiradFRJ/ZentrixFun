@@ -1,0 +1,7 @@
+name: ZentrixFunExampleAddon
+version: 1.0.0
+main: dev.zentrixfun.example.ExampleAddon
+api-version: '26.3'
+depend: [ZentrixFun]
+authors: [hiradFRJ]
+description: Example addon demonstrating ZentrixFun item and recipe registration.

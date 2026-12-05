@@ -1,0 +1,20 @@
+name: ZentrixFun
+version: 1.0.0
+main: dev.zentrixfun.core.ZentrixFunPlugin
+api-version: '26.3'
+authors: [hiradFRJ]
+description: Addon-friendly industrial and magic item framework with a 12,000 item catalog.
+website: https://github.com/hiradFRJ/ZentrixFun
+commands:
+  zfun:
+    description: Main ZentrixFun command.
+    usage: /zfun [browse|info|give|reload]
+    aliases: [zentrixfun]
+    permission: zentrixfun.use
+permissions:
+  zentrixfun.use:
+    description: Allows browsing ZentrixFun items.
+    default: true
+  zentrixfun.admin:
+    description: Allows item management and reload commands.
+    default: op

@@ -1,0 +1,7 @@
+catalog:
+  generate-defaults: true
+  load-custom-items: true
+browser:
+  items-per-page: 45
+messages:
+  prefix: "&8[&aZentrixFun&8] "

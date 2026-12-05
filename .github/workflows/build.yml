@@ -1,0 +1,41 @@
+name: ZentrixFun Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zentrixfun-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify (Java 25)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build all modules
+        run: mvn --batch-mode --no-transfer-progress clean verify
+      - name: Upload versioned jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZentrixFun-1.0.0
+          if-no-files-found: error
+          path: |
+            zentrixfun-core/target/ZentrixFun-1.0.0.jar
+            zentrixfun-api/target/zentrixfun-api-1.0.0.jar
+            zentrixfun-example-addon/target/ZentrixFun-ExampleAddon-1.0.0.jar
