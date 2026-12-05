@@ -5,19 +5,23 @@
 The first catalog has exactly 12,000 generated definitions:
 
 - 12 categories
-- 10 material families per category (120 families total)
-- 10 item forms per family
+- 10 families per category (120 families)
+- 10 forms per family
 - 10 tiers per form
 
 Formula: `12 × 10 × 10 × 10 = 12,000`.
 
-IDs are stable, namespaced, and category-qualified. Example: `zentrixfun:ores_iron_shard_tier_01`.
+IDs include the category to prevent collision when a family name appears in more than one category. Example: `zentrixfun:ores_iron_shard_tier_01`.
 
-The catalog is generated during startup from a fixed source list, rather than represented as 12,000 source files. This keeps the project fast to build and easy to extend.
+## Vanilla models
 
-## Visual appearance
+All catalog definitions use existing vanilla item Materials. No custom texture, resource pack or CustomModelData override is required. Items remain individually identifiable because their namespaced ID is stored in PersistentDataContainer and their display name/lore are set from the definition.
 
-Every item is a real ItemStack based on a vanilla Material and carries its ZentrixFun ID in the PersistentDataContainer. A CustomModelData number is assigned to built-in definitions. A resource pack is required to map those model values to unique textures/models. Without a resource pack, each item still has its own identity, name, lore, category, rarity and recipe behavior.
+The icon material is a representative vanilla item for the material family and form; it is not a new vanilla Material constant.
+
+## Named player heads
+
+Navigation buttons use player heads for known names such as `MHF_Chest`, `MHF_Star`, `MHF_Question`, `MHF_ArrowLeft` and `MHF_ArrowRight`. Profiles are looked up asynchronously. If the skin profile cannot be resolved, a regular vanilla Material icon is displayed so the menu remains usable offline.
 
 ## Server-defined items
 
@@ -30,10 +34,9 @@ items:
     display-name: "&dAncient Fragment"
     category: relics
     rarity: EPIC
-    custom-model-data: 310001
     max-stack-size: 16
     lore:
       - "&7A fragment from an older age."
 ```
 
-Run `/zfun reload` to reload this file. Custom IDs cannot replace built-in items or items already registered by addons.
+The `custom-model-data` option remains available for servers that intentionally use their own pack, but the built-in catalog does not set it.

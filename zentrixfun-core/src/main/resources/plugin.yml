@@ -3,18 +3,39 @@ version: 1.0.0
 main: dev.zentrixfun.core.ZentrixFunPlugin
 api-version: '26.3'
 authors: [hiradFRJ]
-description: Addon-friendly industrial and magic item framework with a 12,000 item catalog.
+description: Addon-friendly industrial and magic item framework with a 12,000 item vanilla-model catalog.
 website: https://github.com/hiradFRJ/ZentrixFun
 commands:
   zfun:
-    description: Main ZentrixFun command.
-    usage: /zfun [browse|info|give|reload]
+    description: ZentrixFun main command.
+    usage: /zfun help
     aliases: [zentrixfun]
     permission: zentrixfun.use
 permissions:
   zentrixfun.use:
-    description: Allows browsing ZentrixFun items.
+    description: Allows use of the ZentrixFun command and item information.
     default: true
-  zentrixfun.admin:
-    description: Allows item management and reload commands.
+  zentrixfun.command.guide:
+    description: Allows opening the ZentrixFun item guide.
+    default: true
+  zentrixfun.command.search:
+    description: Allows searching and inspecting ZentrixFun items.
+    default: true
+  zentrixfun.command.versions:
+    description: Allows listing ZentrixFun and installed addons.
+    default: true
+  zentrixfun.command.stats:
+    description: Allows viewing own ZentrixFun inventory statistics.
+    default: true
+  zentrixfun.stats.others:
+    description: Allows viewing another player's ZentrixFun stats.
+    default: op
+  zentrixfun.command.open_guide:
+    description: Allows opening the ZentrixFun guide directly.
+    default: op
+  zentrixfun.cheat.items:
+    description: Allows the admin cheat browser and item giving.
+    default: op
+  zentrixfun.command.reload:
+    description: Allows reloading ZentrixFun configuration and custom items.
     default: op

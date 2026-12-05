@@ -2,41 +2,61 @@
 
 **A data-driven industrial and magic item framework for Paper 26.3.**
 
-ZentrixFun is a Slimefun-inspired, addon-friendly framework. It ships with a generated catalog of **12,000 unique item IDs**, a public addon API, custom item persistence, recipes, a browser GUI, and an example addon.
+ZentrixFun is a Slimefun-inspired, addon-friendly framework. Version 1.0.0 includes a catalog of **12,000 unique item IDs**, a public addon API, persistent custom items, shaped recipe registration, protected guide menus and an independently installable example addon.
 
-> Version 1.0.0 · Minecraft/Paper 26.3 · Java 25
+> Paper 26.3 · Java 25 · ZentrixFun 1.0.0
 
 ## Modules
 
 | Module | Purpose |
 | --- | --- |
-| `zentrixfun-api` | Public API contracts for item and recipe registration |
-| `zentrixfun-core` | Main Paper plugin, item registry, catalog, commands, GUI and config |
-| `zentrixfun-example-addon` | A small independently installable addon demonstrating the API |
+| `zentrixfun-api` | Public addon API for custom items and shaped recipes |
+| `zentrixfun-core` | Catalog, persistent item registry, commands, menus and config |
+| `zentrixfun-example-addon` | A working independent addon |
 
-## Features
+## No resource pack required
 
-- 12,000 generated catalog entries (120 families × 10 forms × 10 tiers).
-- Item IDs stored in Persistent Data Containers; items remain identifiable after relogs and restarts.
-- Configurable custom items in `plugins/ZentrixFun/items.yml`.
-- Shaped recipes and addon registration through Bukkit's service manager.
-- `/zfun` command, item browser, category filtering, admin give and reload commands.
-- Permission checks and duplicate/invalid-ID validation.
-- Maven multi-module build and GitHub Actions artifact publishing.
-- Addons are regular Paper plugins and can be developed without modifying ZentrixFun Core.
+Catalog items use existing vanilla Minecraft item models (ore, ingot, shard, crystal, block and other built-in materials). Their identity, translated display name, lore and namespace ID are stored in item metadata and PersistentDataContainer. The catalog does **not** rely on CustomModelData or custom textures.
 
-The catalog entries use vanilla materials as their base item. A server resource pack can map their CustomModelData values to unique models; without a matching pack, their names, lore, IDs and recipes still work.
+Menu navigation icons use Minecraft player heads resolved asynchronously by known account names (for example MHF utility heads). When a profile is unavailable/offline, a vanilla item icon is used instead.
 
-## Requirements
+## 12,000 unique built-in items
 
-- Paper 26.3
-- Java 25
-- Maven 3.9+
+The built-in catalog is generated deterministically:
+
+`12 categories × 10 families × 10 forms × 10 tiers = 12,000`.
+
+IDs are category-qualified and collision-checked before registration. Duplicate IDs are rejected by the registry; a duplicate built-in catalog ID fails startup rather than silently reducing the catalog.
+
+## Commands
+
+| Command | Permission | Description |
+| --- | --- | --- |
+| `/zfun help` | `zentrixfun.use` | List commands |
+| `/zfun guide` | `zentrixfun.command.guide` | Open the main guide menu |
+| `/zfun open_guide` | `zentrixfun.command.open_guide` | Open the guide directly (admin) |
+| `/zfun search <query>` | `zentrixfun.command.search` | Search IDs, names, categories and lore |
+| `/zfun info <item-id>` | `zentrixfun.command.search` | Show item details |
+| `/zfun versions` | `zentrixfun.command.versions` | List Core and installed addons |
+| `/zfun stats [player]` | `zentrixfun.command.stats` | Count ZentrixFun items in inventory |
+| `/zfun cheat` | `zentrixfun.cheat.items` | Open admin item browser; click to grant |
+| `/zfun give <player> <item-id> [amount]` | `zentrixfun.cheat.items` | Give registered items |
+| `/zfun reload` | `zentrixfun.command.reload` | Reload config and custom item definitions |
+
+The command layout follows the familiar Slimefun command pattern: guide, open_guide, search, versions, stats, cheat and give. See [Commands](docs/COMMANDS.md).
+
+## GUI safety
+
+Every menu is a virtual, owner-bound inventory. All click events are cancelled before button actions are evaluated, including shift-click, number-key swaps, offhand swaps, double-click collection, cursor actions, drops and creative inventory clicks. All drag events are cancelled while a ZentrixFun menu is open. Drops and hand swaps are also blocked during menu use. Menu items are never extracted: registered button actions (such as page navigation or an explicitly permission-gated cheat grant) are the only interactions.
+
+See [GUI Security](docs/GUI_SECURITY.md).
 
 ## Build
 
+Requirements: Java 25, Maven 3.9+.
+
 ```bash
-mvn -B clean verify
+mvn --batch-mode clean verify
 ```
 
 Artifacts:
@@ -46,52 +66,13 @@ Artifacts:
 
 ## Install
 
-1. Copy `ZentrixFun-1.0.0.jar` into the server's `plugins/` directory.
-2. Start the Paper server once to create the config and custom item files.
-3. Restart the server after changing `plugins/ZentrixFun/items.yml`.
-4. Optional: install the example addon jar to see addon-provided items and a recipe.
+1. Place `ZentrixFun-1.0.0.jar` in the Paper server's `plugins/` directory.
+2. Start the server once.
+3. Use `/zfun guide` to open the catalog.
 
-## Commands
+## Addons
 
-| Command | Permission | Description |
-| --- | --- | --- |
-| `/zfun` | `zentrixfun.use` | Help and status |
-| `/zfun browse [category]` | `zentrixfun.use` | Browse the catalog |
-| `/zfun info <item-id>` | `zentrixfun.use` | Inspect an item |
-| `/zfun give <player> <item-id> [amount]` | `zentrixfun.admin` | Give a registered item |
-| `/zfun reload` | `zentrixfun.admin` | Reload custom item definitions |
-
-## Addon development
-
-Add the ZentrixFun API and Paper API as `provided` dependencies. In your addon's `plugin.yml`, declare `depend: [ZentrixFun]`. Load the service from Bukkit's service manager and register your namespaced definitions through `api.items()`. See [Addon Development](docs/ADDON_DEVELOPMENT.md) and `zentrixfun-example-addon`.
-
-## Custom item configuration
-
-The core creates `plugins/ZentrixFun/items.yml`. Example:
-
-```yaml
-items:
-  myserver:ancient_fragment:
-    material: PRISMARINE_SHARD
-    display-name: "&dAncient Fragment"
-    category: relics
-    rarity: EPIC
-    custom-model-data: 310001
-    max-stack-size: 64
-    lore:
-      - "&7A fragment from an older age."
-```
-
-IDs must be lowercase namespaced keys (`namespace:key`). Custom IDs cannot replace built-in or already registered addon IDs.
-
-## Permissions
-
-- `zentrixfun.use` (default: true)
-- `zentrixfun.admin` (default: op)
-
-## Compatibility and resources
-
-The plugin targets Paper 26.3 and Java 25. Unique visuals require a resource pack whose item models match the generated or configured CustomModelData values. The IDs are not new vanilla Material constants.
+Add `zentrixfun-api` and Paper API as Maven `provided` dependencies, declare `depend: [ZentrixFun]` in `plugin.yml`, and register namespaced `ItemDefinition` values via `ZentrixFunAPI`. See [Addon Development](docs/ADDON_DEVELOPMENT.md).
 
 ## License
 

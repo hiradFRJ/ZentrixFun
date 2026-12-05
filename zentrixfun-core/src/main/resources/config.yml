@@ -1,7 +1,11 @@
 catalog:
   generate-defaults: true
   load-custom-items: true
-browser:
-  items-per-page: 45
+gui:
+  page-size: 45
+  protect-all-clicks: true
+  protect-drag: true
+heads:
+  use-named-head-icons: true
 messages:
   prefix: "&8[&aZentrixFun&8] "

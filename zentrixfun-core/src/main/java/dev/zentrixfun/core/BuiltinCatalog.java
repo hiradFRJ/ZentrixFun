@@ -3,13 +3,20 @@ package dev.zentrixfun.core;
 import dev.zentrixfun.api.ItemDefinition;
 import dev.zentrixfun.api.ItemRegistry;
 import org.bukkit.Material;
+
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.HashSet;
 
-/** Deterministic catalog: 12 categories × 10 families × 10 forms × 10 tiers. */
+/** Data-driven catalog with 12,000 unique namespaced IDs and vanilla item models. */
 final class BuiltinCatalog {
     static final int EXPECTED_ITEMS = 12_000;
-    private static final List<String> FORMS = List.of("chunk", "dust", "shard", "crystal", "ingot", "plate", "gear", "core", "powder", "block");
+    private static final List<String> FORMS = List.of(
+            "chunk", "dust", "shard", "crystal", "ingot",
+            "plate", "gear", "core", "powder", "block"
+    );
+
     private static final List<Family> FAMILIES = List.of(
         new Family("ores", List.of("iron","copper","tin","silver","gold","platinum","titanium","uranium","osmium","mythril")),
         new Family("gems", List.of("ruby","sapphire","emerald","topaz","amethyst","opal","onyx","jade","peridot","moonstone")),
@@ -29,39 +36,106 @@ final class BuiltinCatalog {
 
     static int register(ItemRegistry registry) {
         int registered = 0;
-        int familyIndex = 0;
+        Set<String> generatedIds = new HashSet<>();
         for (Family family : FAMILIES) {
             for (String materialName : family.materials()) {
-                for (int formIndex = 0; formIndex < FORMS.size(); formIndex++) {
-                    String form = FORMS.get(formIndex);
+                for (String form : FORMS) {
                     for (int tier = 1; tier <= 10; tier++) {
-                        // Category is part of the key so repeated names (e.g. "solar") never collide.
-                        String id = "zentrixfun:" + family.category() + "_" + materialName + "_" + form + "_tier_" + String.format(Locale.ROOT, "%02d", tier);
+                        String id = createId(family.category(), materialName, form, tier);
+                        if (!generatedIds.add(id)) {
+                            throw new IllegalStateException("Duplicate built-in catalog ID: " + id);
+                        }
                         String display = title(materialName) + " " + title(form) + " &8(Tier " + tier + ")";
                         String rarity = rarity(tier);
-                        int modelData = 100_000 + (familyIndex * FORMS.size() * 10) + (formIndex * 10) + tier;
-                        ItemDefinition definition = new ItemDefinition(id, materialFor(form), display, family.category(), rarity,
-                            List.of("&8ZentrixFun Catalog", "&7Category: &f" + family.category(),
-                                "&7Family: &f" + materialName.replace('_', ' '), "&7Tier: &f" + tier, "&7Rarity: &f" + rarity),
-                            modelData, 64);
-                        if (registry.register(definition)) registered++;
+                        ItemDefinition definition = new ItemDefinition(
+                                id, vanillaMaterialFor(family.category(), materialName, form),
+                                display, family.category(), rarity,
+                                List.of("&8ZentrixFun Catalog", "&7Category: &f" + family.category(),
+                                        "&7Family: &f" + materialName.replace('_', ' '),
+                                        "&7Form: &f" + form, "&7Tier: &f" + tier,
+                                        "&7Rarity: &f" + rarity,
+                                        "&8Vanilla Minecraft model"),
+                                0, 64
+                        );
+                        if (registry.register(definition)) {
+                            registered++;
+                        } else {
+                            throw new IllegalStateException("Catalog ID already registered: " + id);
+                        }
                     }
                 }
-                familyIndex++;
             }
+        }
+        if (registered != EXPECTED_ITEMS || generatedIds.size() != EXPECTED_ITEMS) {
+            throw new IllegalStateException("Expected " + EXPECTED_ITEMS + " unique built-in items, got "
+                    + registered + " registered and " + generatedIds.size() + " unique IDs.");
         }
         return registered;
     }
 
-    private static Material materialFor(String form) {
+    static String createId(String category, String family, String form, int tier) {
+        return "zentrixfun:" + category + "_" + family + "_" + form + "_tier_" + String.format(Locale.ROOT, "%02d", tier);
+    }
+
+    private static Material vanillaMaterialFor(String category, String family, String form) {
         return switch (form) {
-            case "chunk" -> Material.RAW_IRON;
-            case "dust", "powder" -> Material.GLOWSTONE_DUST;
-            case "shard", "crystal" -> Material.AMETHYST_SHARD;
-            case "ingot" -> Material.IRON_INGOT;
-            case "plate", "gear" -> Material.IRON_NUGGET;
-            case "core" -> Material.HEART_OF_THE_SEA;
-            case "block" -> Material.IRON_BLOCK;
+            case "chunk" -> switch (family) {
+                case "iron" -> Material.RAW_IRON;
+                case "copper" -> Material.RAW_COPPER;
+                case "gold" -> Material.RAW_GOLD;
+                case "coal" -> Material.COAL;
+                default -> Material.RAW_GOLD;
+            };
+            case "dust" -> switch (family) {
+                case "redstone" -> Material.REDSTONE;
+                case "coal" -> Material.COAL;
+                case "blaze" -> Material.BLAZE_POWDER;
+                default -> Material.GLOWSTONE_DUST;
+            };
+            case "shard" -> switch (category) {
+                case "gems" -> switch (family) {
+                    case "ruby", "topaz" -> Material.REDSTONE;
+                    case "emerald", "jade", "peridot" -> Material.EMERALD;
+                    case "sapphire", "lapis" -> Material.LAPIS_LAZULI;
+                    default -> Material.DIAMOND;
+                };
+                case "crystals" -> Material.AMETHYST_SHARD;
+                default -> Material.PRISMARINE_SHARD;
+            };
+            case "crystal" -> switch (category) {
+                case "gems" -> Material.DIAMOND;
+                case "crystals", "arcana" -> Material.AMETHYST_SHARD;
+                default -> Material.ECHO_SHARD;
+            };
+            case "ingot" -> switch (family) {
+                case "iron" -> Material.IRON_INGOT;
+                case "copper" -> Material.COPPER_INGOT;
+                case "gold" -> Material.GOLD_INGOT;
+                case "platinum", "titanium", "osmium", "mythril" -> Material.NETHERITE_INGOT;
+                case "bronze", "brass", "steel", "damascus", "invar", "electrum" -> Material.IRON_INGOT;
+                default -> Material.GOLD_INGOT;
+            };
+            case "plate" -> Material.IRON_NUGGET;
+            case "gear" -> Material.CHAIN;
+            case "core" -> switch (category) {
+                case "arcana", "crystals" -> Material.ECHO_SHARD;
+                case "energy" -> Material.NETHER_STAR;
+                default -> Material.HEART_OF_THE_SEA;
+            };
+            case "powder" -> switch (category) {
+                case "energy" -> Material.BLAZE_POWDER;
+                case "arcana" -> Material.GLOWSTONE_DUST;
+                default -> Material.SUGAR;
+            };
+            case "block" -> switch (family) {
+                case "iron", "steel" -> Material.IRON_BLOCK;
+                case "copper" -> Material.COPPER_BLOCK;
+                case "gold" -> Material.GOLD_BLOCK;
+                case "diamond" -> Material.DIAMOND_BLOCK;
+                case "emerald" -> Material.EMERALD_BLOCK;
+                case "quartz" -> Material.QUARTZ_BLOCK;
+                default -> Material.AMETHYST_BLOCK;
+            };
             default -> Material.STONE;
         };
     }
